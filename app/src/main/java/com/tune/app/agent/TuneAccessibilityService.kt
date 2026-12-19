@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicReference
 import android.util.Base64
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import androidx.core.content.ContextCompat
 
 class TuneAccessibilityService : AccessibilityService() {
 
@@ -85,7 +86,7 @@ class TuneAccessibilityService : AccessibilityService() {
 
     suspend fun takeScreenshotBase64(): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-        val executor = androidx.core.content.ContextCompat.getMainExecutor(this)
+        val executor = ContextCompat.getMainExecutor(this)
         return suspendCancellableCoroutine { cont ->
             takeScreenshot(Display.DEFAULT_DISPLAY, executor, object : TakeScreenshotCallback {
                 override fun onSuccess(screenshot: ScreenshotResult) {

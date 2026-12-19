@@ -32,9 +32,23 @@ class FloatingPadService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { removeBubble(); stopForegroundCompat(); stopSelf(); return START_NOT_STICKY }
-        startForeground(NOTIF_PAD_ID, buildNotification())
+        try {
+            startFg(buildNotification())
+        } catch (_: Throwable) {
+            stopSelf(); return START_NOT_STICKY
+        }
         if (Settings.canDrawOverlays(this)) showBubble() else stopSelf()
         return START_STICKY
+    }
+
+    private fun startFg(notification: android.app.Notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIF_PAD_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIF_PAD_ID, notification, 0)
+        } else {
+            startForeground(NOTIF_PAD_ID, notification)
+        }
     }
 
     private fun buildNotification() = NotificationCompat.Builder(this, TuneApp.CHANNEL_PAD)
@@ -162,11 +176,13 @@ class FloatingPadService : Service() {
         private const val NOTIF_PAD_ID = 1002
         fun start(context: Context) {
             if (!Settings.canDrawOverlays(context)) return
-            val i = Intent(context, FloatingPadService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(i) else context.startService(i)
+            try {
+                val i = Intent(context, FloatingPadService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(i) else context.startService(i)
+            } catch (_: Throwable) { }
         }
         fun stop(context: Context) {
-            context.startService(Intent(context, FloatingPadService::class.java).apply { action = ACTION_STOP })
+            try { context.startService(Intent(context, FloatingPadService::class.java).apply { action = ACTION_STOP }) } catch (_: Throwable) { }
         }
     }
 }

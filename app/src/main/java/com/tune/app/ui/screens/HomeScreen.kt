@@ -56,7 +56,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tune.app.data.AvatarId
 import com.tune.app.data.OrbState
 import com.tune.app.service.FloatingPadService
-import com.tune.app.service.VoiceService
 import com.tune.app.ui.TuneViewModel
 import com.tune.app.ui.theme.Bg
 import com.tune.app.ui.theme.Ink
@@ -89,7 +88,7 @@ fun HomeScreen(
     LaunchedEffect(settings.floatingPadEnabled) {
         if (settings.floatingPadEnabled) FloatingPadService.start(context) else FloatingPadService.stop(context)
     }
-    LaunchedEffect(Unit) { VoiceService.start(context) }
+    // VoiceService starts only when needed (wake/action), not on app launch.
 
     Scaffold(containerColor = Bg) { pad ->
         Box(Modifier.fillMaxSize().padding(pad).background(Bg)) {

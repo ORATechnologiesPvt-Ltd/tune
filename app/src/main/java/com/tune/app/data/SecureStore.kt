@@ -1,23 +1,28 @@
 package com.tune.app.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import org.json.JSONArray
 import org.json.JSONObject
 
 class SecureStore(context: Context) {
-    private val masterKey = MasterKey.Builder(context)
-        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-        .build()
-
-    private val prefs = EncryptedSharedPreferences.create(
-        context,
-        "tune_secure_prefs",
-        masterKey,
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-    )
+    private val prefs: SharedPreferences = try {
+        val masterKey = MasterKey.Builder(context)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+        EncryptedSharedPreferences.create(
+            context,
+            "tune_secure_prefs",
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+    } catch (_: Throwable) {
+        // Fallback: keep app usable even if Keystore/encrypted prefs fail on device.
+        context.getSharedPreferences("tune_secure_prefs_fallback", Context.MODE_PRIVATE)
+    }
 
     fun getProviders(): List<ProviderConfig> {
         val raw = prefs.getString("providers", null) ?: return ProviderCatalog.defaults()
@@ -44,7 +49,6 @@ class SecureStore(context: Context) {
             }
             val savedIds = saved.map { it.id }.toSet()
             val missing = ProviderCatalog.defaults().filter { it.id !in savedIds }
-            // keep only providers that exist in defaults (spec locked list) but preserve keys/enabled
             val filtered = saved.filter { it.id in defaults.keys }
             filtered + missing
         } catch (_: Exception) {

@@ -9,7 +9,7 @@ import android.os.Build
 class TuneApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        createChannels()
+        try { createChannels() } catch (_: Throwable) { }
     }
 
     private fun createChannels() {

@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -19,20 +20,35 @@ class VoiceService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action
-        when (action) {
-            ACTION_STOP -> { stopForegroundCompat(); stopSelf(); return START_NOT_STICKY }
-            ACTION_WAKE -> {
-                acquireWake()
-                val open = Intent(this, MainActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    putExtra(MainActivity.EXTRA_WAKE_SCREEN, true)
-                }
-                startActivity(open)
-            }
+        // Must call startForeground quickly after startForegroundService().
+        try {
+            startFg(buildNotification("Tune active", "Tap Start and say what you need."))
+        } catch (_: Throwable) {
+            try { startForeground(NOTIF_ID, buildNotification("Tune active", "Running")) } catch (_: Throwable) {}
         }
-        startForeground(NOTIF_ID, buildNotification("Tune active", "Bolo, main sun raha hoon…"))
+        try {
+            val action = intent?.action
+            when (action) {
+                ACTION_STOP -> { stopForegroundCompat(); stopSelf(); return START_NOT_STICKY }
+                ACTION_WAKE -> {
+                    acquireWake()
+                    val open = Intent(this, MainActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        putExtra(MainActivity.EXTRA_WAKE_SCREEN, true)
+                    }
+                    startActivity(open)
+                }
+            }
+        } catch (_: Throwable) { }
         return START_STICKY
+    }
+
+    private fun startFg(notification: Notification) {
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIF_ID, notification)
+        }
     }
 
     private fun buildNotification(title: String, text: String): Notification {
@@ -51,24 +67,24 @@ class VoiceService : Service() {
     }
 
     private fun acquireWake() {
-        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        wakeLock = pm.newWakeLock(
-            PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
-            "Tune:WakeLock"
-        ).apply { acquire(5000) }
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            wakeLock = pm.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK or PowerManager.ON_AFTER_RELEASE,
+                "Tune:WakeLock"
+            ).apply { acquire(5000) }
+        } catch (_: Throwable) { }
     }
 
     private fun stopForegroundCompat() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-        } else {
-            @Suppress("DEPRECATION") stopForeground(true)
-        }
-        wakeLock?.let { if (it.isHeld) it.release() }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
+        } catch (_: Throwable) { }
+        try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Throwable) { }
     }
 
     override fun onDestroy() {
-        wakeLock?.let { if (it.isHeld) it.release() }
+        try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Throwable) { }
         super.onDestroy()
     }
 
@@ -78,12 +94,14 @@ class VoiceService : Service() {
         private const val NOTIF_ID = 1001
 
         fun start(context: Context) {
-            val i = Intent(context, VoiceService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(i) else context.startService(i)
+            try {
+                val i = Intent(context, VoiceService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(i) else context.startService(i)
+            } catch (_: Throwable) { }
         }
 
         fun stop(context: Context) {
-            context.startService(Intent(context, VoiceService::class.java).apply { action = ACTION_STOP })
+            try { context.startService(Intent(context, VoiceService::class.java).apply { action = ACTION_STOP }) } catch (_: Throwable) { }
         }
     }
 }

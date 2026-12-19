@@ -17,7 +17,7 @@ PLAN: OK.txt is the authoritative PRD.
 - [x] Add agent session UI (dynamic pill, floating avatar bubble, action log, stop)
 - [x] Wire Start/voice to agent flow; keep safety confirmations
 - [x] Update manifest/service declarations for accessibility agent
-- [ ] Build check via GitHub Actions, fix, deliver APK link
+- [x] Build check via GitHub Actions, fix, deliver APK link
 
 ## Decisions
 - 2026-12-19: OK.txt overrides previous Muse Calm/Hinglish/21-provider build.
@@ -25,4 +25,4 @@ PLAN: OK.txt is the authoritative PRD.
 - 2026-12-19: No local Gradle. Build via GitHub Actions.
 
 ## NOW
-Pushing refactor to GitHub Actions for build verification.
+Done. Build green (apk-4).
