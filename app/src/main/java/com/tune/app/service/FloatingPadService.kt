@@ -37,7 +37,9 @@ class FloatingPadService : Service() {
         } catch (_: Throwable) {
             stopSelf(); return START_NOT_STICKY
         }
-        if (Settings.canDrawOverlays(this)) showBubble() else stopSelf()
+        if (Settings.canDrawOverlays(this)) {
+            try { showBubble() } catch (_: Throwable) { stopSelf(); return START_NOT_STICKY }
+        } else stopSelf()
         return START_STICKY
     }
 
@@ -143,8 +145,10 @@ class FloatingPadService : Service() {
         }
 
         bubble = wrap
-        wm?.addView(wrap, params)
-        startPulse(dot)
+        try {
+            wm?.addView(wrap, params)
+            startPulse(dot)
+        } catch (_: Throwable) { bubble = null }
     }
 
     private fun startPulse(v: View) {
