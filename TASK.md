@@ -12,11 +12,11 @@ PLAN: OK.txt is the authoritative PRD.
 - [x] Rebuild Home to spec (white, big sky circle, cat+Start, Tune, 3-dot menu, footer)
 - [x] Add Avatar picker (8 avatars) + route
 - [x] Convert visible UI strings to English
-- [ ] Rebuild first-launch guide (5 steps, progress dots, permission deep-links, auto-advance, replay)
-- [ ] Add AccessibilityService + screen-agent loop (screenshot+node tree -> vision model JSON action -> perform)
-- [ ] Add agent session UI (dynamic pill, floating avatar bubble, action log, stop)
-- [ ] Wire Start/voice to agent flow; keep safety confirmations
-- [ ] Update manifest/service declarations for accessibility agent
+- [x] Rebuild first-launch guide (5 steps, progress dots, permission deep-links, auto-advance, replay)
+- [x] Add AccessibilityService + screen-agent loop (screenshot+node tree -> vision model JSON action -> perform)
+- [x] Add agent session UI (dynamic pill, floating avatar bubble, action log, stop)
+- [x] Wire Start/voice to agent flow; keep safety confirmations
+- [x] Update manifest/service declarations for accessibility agent
 - [ ] Build check via GitHub Actions, fix, deliver APK link
 
 ## Decisions
@@ -25,4 +25,4 @@ PLAN: OK.txt is the authoritative PRD.
 - 2026-12-19: No local Gradle. Build via GitHub Actions.
 
 ## NOW
-Implementing accessibility agent + guide + session wiring.
+Pushing refactor to GitHub Actions for build verification.

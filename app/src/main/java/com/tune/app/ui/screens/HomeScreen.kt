@@ -98,7 +98,7 @@ fun HomeScreen(
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Default.MoreVert, contentDescription = "Menu", tint = Ink)
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, containerColor = Color.White) {
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(text = { Text("Add Widget to Home", color = Ink) }, onClick = { menuOpen = false; vm.addWidgetRequest(context) })
                     DropdownMenuItem(text = { Text("AI Providers", color = Ink) }, onClick = { menuOpen = false; onOpenProviders() })
                     DropdownMenuItem(text = { Text("Choose Avatar", color = Ink) }, onClick = { menuOpen = false; onOpenAvatar() })
