@@ -1,28 +1,28 @@
 # Tune — Task Registry
 
-GOAL: Build Tune (com.tune.app) Android voice automation app per /home/OK.txt, Muse Calm Teal, mix of preview option 1+3, push to GitHub and deliver green GitHub Actions APK.
+GOAL: Build Tune (com.tune.app) per /home/OK.txt (locked spec): white+sky-blue Joyride-style screen agent, BYOK 5 providers, Accessibility agent loop, GitHub Actions APK.
 
-PLAN: OK.txt is the authoritative PRD (Sections 1-12). No separate PRD needed.
+PLAN: OK.txt is the authoritative PRD.
 
 ## Steps
 - [x] Read OK.txt and confirm scope
-- [x] Show 3 UI preview options and get user pick (picked 1+3 mix)
-- [ ] Scaffold Android project (Gradle, manifest, resources, packages)
-- [ ] Implement core data/models + SafetyGate + ActionLog
-- [ ] Implement AI brain (AiBrain interface, providers registry, BYOK store, FailoverRouter)
-- [ ] Implement voice (STT listener, TTS, VAD hooks) + command parser + actions
-- [ ] Implement UI (Orb, Home chat, Quick Actions, Confirm, Permissions, Settings/Providers, Guide, ActionLog, Onboarding)
-- [ ] Implement FloatingPadService + VoiceService + screen-on flow hooks
-- [ ] Add GitHub Actions workflow + README
-- [ ] Git init, commit, push to GitHub (ORATechnologiesPvt-Ltd/tune)
-- [ ] Verify Actions build green, fix if needed, deliver APK release link
+- [x] Existing project inspected (old Muse Calm build exists; needs spec alignment)
+- [x] Lock palette/fonts to spec (white + soft sky blue, Plus Jakarta Sans)
+- [x] Lock providers to exact 5 with real test/failover/model fallback
+- [x] Rebuild Home to spec (white, big sky circle, cat+Start, Tune, 3-dot menu, footer)
+- [x] Add Avatar picker (8 avatars) + route
+- [x] Convert visible UI strings to English
+- [ ] Rebuild first-launch guide (5 steps, progress dots, permission deep-links, auto-advance, replay)
+- [ ] Add AccessibilityService + screen-agent loop (screenshot+node tree -> vision model JSON action -> perform)
+- [ ] Add agent session UI (dynamic pill, floating avatar bubble, action log, stop)
+- [ ] Wire Start/voice to agent flow; keep safety confirmations
+- [ ] Update manifest/service declarations for accessibility agent
+- [ ] Build check via GitHub Actions, fix, deliver APK link
 
 ## Decisions
-- 2026-12-19: App name Tune, package com.tune.app, MIT, public GitHub repo.
-- 2026-12-19: UI = mix of option 1 (big center orb, calm) + option 3 (quick action cards). Muse Calm Teal locked.
-- 2026-12-19: Stack Kotlin + Jetpack Compose + Material 3, minSdk 26, targetSdk 34, MVVM/Clean-ish packages per spec.
-- 2026-12-19: No local Gradle; GitHub Actions builds APK. Mascot PNG path from OK.txt missing on device; use vector orb/icon in-app.
-- 2026-12-19: GitHub creds from ~/.git-credentials (ORATechnologiesPvt-Ltd), no re-ask.
+- 2026-12-19: OK.txt overrides previous Muse Calm/Hinglish/21-provider build.
+- 2026-12-19: Keep existing repo/workflow; refactor code to spec.
+- 2026-12-19: No local Gradle. Build via GitHub Actions.
 
 ## NOW
-Scaffolding project and implementing code.
+Implementing accessibility agent + guide + session wiring.

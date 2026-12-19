@@ -44,20 +44,19 @@ data class ProviderConfig(
     val freeLimit: String = "",
     val keyUrl: String = "",
     val guideSteps: List<String> = emptyList(),
-    val note: String = ""
+    val note: String = "",
+    val accountId: String = "" // Cloudflare
 )
 
 data class AppSettings(
-    val language: String = "hinglish", // hinglish | hi | en
-    val darkMode: Boolean = false,
+    val language: String = "en", // UI is English only; voice understands hi/hinglish/en
     val ttsSpeed: Float = 1.0f,
     val floatingPadEnabled: Boolean = true,
-    val wakeWordEnabled: Boolean = false,
-    val screenOffWakeEnabled: Boolean = false,
     val autoListenAfterWake: Boolean = true,
     val confirmCalls: Boolean = true,
     val confirmMessages: Boolean = true,
-    val confirmPayments: Boolean = true
+    val confirmPayments: Boolean = true,
+    val avatarId: String = "cat"
 )
 
 data class LogEntry(
@@ -68,3 +67,18 @@ data class LogEntry(
     val result: String,
     val status: ActionStatus
 )
+
+enum class AvatarId(val id: String, val label: String, val emoji: String) {
+    CAT("cat", "Cat", "😺"),
+    ROBOT("robot", "Robot", "🤖"),
+    DOG("dog", "Dog", "🐶"),
+    PANDA("panda", "Panda", "🐼"),
+    OWL("owl", "Owl", "🦉"),
+    FOX("fox", "Fox", "🦊"),
+    ASTRONAUT("astronaut", "Astronaut", "🧑‍🚀"),
+    ORB("orb", "Orb", "🔮");
+
+    companion object {
+        fun fromId(id: String): AvatarId = entries.firstOrNull { it.id == id } ?: CAT
+    }
+}

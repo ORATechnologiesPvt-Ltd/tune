@@ -1,65 +1,36 @@
 # Tune
 
-Tune is a premium, local-first Android voice automation app (Kotlin + Jetpack Compose, Material 3).
+Tune is an Android voice-automation agent app (Kotlin + Jetpack Compose).
 
-- Name: **Tune**
-- Package: `com.tune.app`
-- UI: Muse Calm (off-white + teal)
-- Build: GitHub Actions (no local Gradle required)
+**Made by ORA Technologies.**
 
-## What it does (v1)
+## What it does
+- White home screen with a big soft sky-blue Start button and a cute cat avatar.
+- Speak a command: Tune captures the screen (screenshot + accessibility node tree), asks your chosen vision model for the next action, then performs it via Accessibility (tap/swipe/type/back/home).
+- Floating session pill with a Stop button while a task runs.
+- Action log for every step.
+- Bring Your Own Key (BYOK) with 5 free providers: Google Gemini, OpenRouter, Mistral AI, NVIDIA NIM, Cloudflare Workers AI.
 
-- Voice commands (Hindi / Hinglish / English) for: open apps, WhatsApp, calls, alarms, YouTube search/play, Google search, Wi-Fi/Bluetooth/Flashlight panels/toggles (Android-version safe), battery, time.
-- Safety confirmations before sensitive actions (call/message/payment). Payment flow opens UPI app with amount pre-filled and stops (user enters PIN).
-- BYOK AI providers (20 free providers catalog) with encrypted on-device key storage and auto-failover on 429/5xx/timeout.
-- In-app API key guide with official links.
-- Floating pad overlay (when enabled) + foreground service notification.
-- Action log for transparency.
+## Safety
+- Never enters passwords, OTPs, UPI PINs, or banking credentials.
+- Confirms before calls, messages, or payment steps. Payments open the UPI app prefilled; you enter the PIN.
+- Screenshots go only to the provider whose key you entered.
+- Visible Stop control always works.
 
-## Hard safety limits
+## Build
+APK is built by GitHub Actions (`.github/workflows/build.yml`) on push / manual dispatch.
+Download the latest APK from Releases (`apk-<run number>`).
 
-- No UPI PIN / OTP / password automation.
-- No control/clicking inside banking/payment/password screens.
-- No hardcoded API keys.
-- Keys are stored only on-device in Android EncryptedSharedPreferences/Keystore.
-- Sensitive actions are logged and require confirmation.
+## Setup
+1. Install the APK.
+2. Complete the first-launch guide and grant permissions (Microphone, Accessibility "Tune Controls", Display over other apps).
+3. Open AI Providers and add a free API key, then tap Test Connection.
+4. Tap Start and speak.
 
-## Build APK with GitHub Actions (recommended)
-
-1. Push this repo to GitHub (`main` branch).
-2. Open GitHub → **Actions** tab → **Build Tune APK** workflow.
-3. Wait for green build.
-4. Download APK from:
-   - **Artifacts** (`tune-debug-apk`) on the workflow run, or
-   - **Releases** (`apk-<run_number>`) attached asset `app-debug.apk`.
-5. Install on Android (allow "Install unknown apps" for your browser/files app once).
-
-## Local build (developers)
-
-```bash
-gradle assembleDebug
-```
-
-APK output: `app/build/outputs/apk/debug/app-debug.apk`
-
-## Permissions
-
-- Microphone: voice commands.
-- Notifications: foreground service status.
-- Overlay: floating pad.
-- Contacts/Phone (optional): name-based call/message.
-- Battery optimisation exemption (optional): better background/wake behaviour (device dependent).
-
-## Android limits (honest)
-
-- True hands-free wake from deep sleep is device-dependent and may be limited by OEM battery/Doze policies.
-- Some toggles (Wi-Fi/Bluetooth on newer Android versions) open system panels instead of silently toggling.
-- Background screenshot/automation is limited by Android security.
-
-## Project structure
-
-See `app/src/main/java/com/tune/app/` for UI, voice, brain, actions, safety, services, and data packages.
+## Notes / limits
+- Accessibility toggle may be greyed out for sideloaded APKs: App info > three dots > Allow restricted settings, then enable Tune Controls.
+- Agent actions depend on the selected free model's vision quality and rate limits. On 429/quota Tune fails over to the next connected provider.
+- No UPI PIN/OTP/password automation. Screen-off behavior depends on Android/device limits.
 
 ## License
-
-MIT (add LICENSE file as needed).
+MIT

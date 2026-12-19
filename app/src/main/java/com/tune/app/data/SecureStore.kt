@@ -24,7 +24,7 @@ class SecureStore(context: Context) {
         return try {
             val arr = JSONArray(raw)
             val defaults = ProviderCatalog.defaults().associateBy { it.id }
-            (0 until arr.length()).map { i ->
+            val saved = (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
                 val id = o.optString("id")
                 val def = defaults[id]
@@ -38,13 +38,15 @@ class SecureStore(context: Context) {
                     freeLimit = o.optString("freeLimit", def?.freeLimit ?: ""),
                     keyUrl = o.optString("keyUrl", def?.keyUrl ?: ""),
                     guideSteps = def?.guideSteps ?: emptyList(),
-                    note = o.optString("note", def?.note ?: "")
+                    note = o.optString("note", def?.note ?: ""),
+                    accountId = o.optString("accountId", "")
                 )
-            }.let { saved ->
-                val savedIds = saved.map { it.id }.toSet()
-                val missing = ProviderCatalog.defaults().filter { it.id !in savedIds }
-                saved + missing
             }
+            val savedIds = saved.map { it.id }.toSet()
+            val missing = ProviderCatalog.defaults().filter { it.id !in savedIds }
+            // keep only providers that exist in defaults (spec locked list) but preserve keys/enabled
+            val filtered = saved.filter { it.id in defaults.keys }
+            filtered + missing
         } catch (_: Exception) {
             ProviderCatalog.defaults()
         }
@@ -63,6 +65,7 @@ class SecureStore(context: Context) {
                 put("freeLimit", p.freeLimit)
                 put("keyUrl", p.keyUrl)
                 put("note", p.note)
+                put("accountId", p.accountId)
             })
         }
         prefs.edit().putString("providers", arr.toString()).apply()

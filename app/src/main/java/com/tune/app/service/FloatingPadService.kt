@@ -57,10 +57,11 @@ class FloatingPadService : Service() {
                 gradientRadius = size * 0.7f
             }
         }
+        val avatar = com.tune.app.data.AppPrefs(this).getSettings().avatarId
+        val emoji = com.tune.app.data.AvatarId.fromId(avatar).emoji
         val inner = TextView(this).apply {
-            text = "●"
-            textSize = 10f
-            setTextColor(0xFFE9FFFC.toInt())
+            text = emoji
+            textSize = 22f
             gravity = Gravity.CENTER
         }
         val lbl = TextView(this).apply {

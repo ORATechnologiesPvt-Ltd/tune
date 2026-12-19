@@ -39,19 +39,19 @@ class SpeechListener(
                 }
                 override fun onResults(results: Bundle?) {
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                    if (text.isBlank()) onError("Awaaz clear nahi aayi. Dobara bolo.") else onFinal(text)
+                    if (text.isBlank()) onError("I did not catch that. Please try again.") else onFinal(text)
                 }
                 override fun onError(error: Int) {
                     onListeningChanged(false)
                     val msg = when (error) {
-                        SpeechRecognizer.ERROR_NO_MATCH -> "Samajh nahi aaya. Dobara bolo."
-                        SpeechRecognizer.ERROR_NETWORK -> "Network issue. Internet check karo."
-                        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network slow hai. Dobara try karo."
-                        SpeechRecognizer.ERROR_AUDIO -> "Mic audio issue."
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Mic permission chahiye."
-                        SpeechRecognizer.ERROR_CLIENT -> "Listening cancel ho gayi."
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Kuch suna nahi. Dobara bolo."
-                        else -> "Sun nahi paya. Dobara try karo."
+                        SpeechRecognizer.ERROR_NO_MATCH -> "I did not understand. Please try again."
+                        SpeechRecognizer.ERROR_NETWORK -> "Network issue. Check your internet."
+                        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network is slow. Please try again."
+                        SpeechRecognizer.ERROR_AUDIO -> "Microphone audio issue."
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is needed."
+                        SpeechRecognizer.ERROR_CLIENT -> "Listening cancelled."
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I did not hear anything. Please try again."
+                        else -> "Could not listen. Please try again."
                     }
                     onError(msg)
                 }
@@ -63,9 +63,9 @@ class SpeechListener(
                 putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Bolo...")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Listening...")
             }
-            runCatching { r.startListening(intent) }.onFailure { onError(it.message ?: "Mic start nahi ho paya.") }
+            runCatching { r.startListening(intent) }.onFailure { onError(it.message ?: "Could not start microphone.") }
         }
     }
 

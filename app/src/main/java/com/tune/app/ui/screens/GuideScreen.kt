@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
@@ -21,48 +22,51 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tune.app.ui.TuneViewModel
+import com.tune.app.ui.theme.Bg
+import com.tune.app.ui.theme.Ink
+import com.tune.app.ui.theme.Muted
+import com.tune.app.ui.theme.SkySoft
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuideScreen(vm: TuneViewModel, onBack: () -> Unit) {
     val providers by vm.providers.collectAsStateWithLifecycle()
-    Scaffold(topBar = { TopAppBar(title = { Text("API Key Guide") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } }) }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Scaffold(containerColor = Bg, topBar = { TopAppBar(title = { Text("Get a free API key", color = Ink) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Ink) } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Bg)) }) { pad ->
+        LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Spacer(Modifier.height(4.dp))
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Card(colors = CardDefaults.cardColors(containerColor = SkySoft), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("Zaroori warning", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+                        Text("Your keys stay private", fontWeight = FontWeight.Bold, color = Ink)
                         Spacer(Modifier.height(4.dp))
-                        Text("Apni API key kisi ko mat bhejo, screenshot me key mat dikhao, aur key ko GitHub / chat me paste mat karo. Key sirf tumhare phone me rahegi.", color = MaterialTheme.colorScheme.onErrorContainer)
+                        Text("Your API key is stored encrypted on your phone and is only sent to the provider you choose. Never share your key in screenshots or chats.", color = Ink, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Free API key kaise banaye (Hindi + English)", fontWeight = FontWeight.Bold)
-                Text("Neeche har provider ka official link hai. Link par tap karo, key banao, copy karo, Tune me paste karo.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Step-by-step", fontWeight = FontWeight.Bold, color = Ink)
+                Text("Tap a provider's button to open its official key page.", color = Muted, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(8.dp))
             }
             items(providers, key = { it.id }) { p ->
-                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.padding(16.dp)) {
-                        Text(p.name, fontWeight = FontWeight.Bold)
-                        Text(p.freeLimit, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        Text(p.name, fontWeight = FontWeight.Bold, color = Ink)
+                        Text(p.freeLimit, style = MaterialTheme.typography.bodySmall, color = Muted)
                         Spacer(Modifier.height(8.dp))
-                        val steps = p.guideSteps.ifEmpty { listOf("Official page kholo", "Sign up / login karo", "API key banao aur copy karo", "Tune me paste karke Test dabao") }
-                        steps.forEachIndexed { i, s -> Text("${i + 1}. $s", style = MaterialTheme.typography.bodySmall) }
-                        if (p.note.isNotBlank()) {
-                            Spacer(Modifier.height(6.dp))
-                            Text("Note: ${p.note}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                        val steps = p.guideSteps.ifEmpty { listOf("Open the official key page.", "Sign in and create an API key.", "Copy the key, paste it in Tune, and tap Test Connection.") }
+                        steps.forEachIndexed { i, s -> Text("${i + 1}. $s", style = MaterialTheme.typography.bodySmall, color = Ink) }
+                        if (p.note.isNotBlank()) { Spacer(Modifier.height(6.dp)); Text("Note: ${p.note}", style = MaterialTheme.typography.bodySmall, color = Muted) }
                         Spacer(Modifier.height(10.dp))
-                        Button(onClick = { vm.openUrl(p.keyUrl) }) { Text("Key banane ke liye yahan tap karo") }
+                        Button(onClick = { vm.openUrl(p.keyUrl) }) { Text("Get Free Key") }
                     }
                 }
             }

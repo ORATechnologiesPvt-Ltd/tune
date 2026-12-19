@@ -15,7 +15,7 @@ class PaymentAction(private val context: Context) {
         }
         val payee = name.ifBlank { "recipient" }
         val pending = PendingAction(
-            title = "Payment confirm karo",
+            title = "Confirm payment",
             summary = "$payee ko ₹$amt bhejne ke liye UPI app kholun?",
             details = "Payee: $payee\nAmount: ₹$amt\n\nTune sirf UPI app kholega amount pre-filled ke saath. PIN aap khud daloge. Tune PIN/OTP kabhi nahi padhega.",
             type = "payment",

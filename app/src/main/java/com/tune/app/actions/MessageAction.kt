@@ -15,24 +15,24 @@ class MessageAction(private val context: Context) {
     fun prepare(nameOrNumber: String, body: String): ActionResult {
         val input = nameOrNumber.trim()
         if (input.isBlank()) {
-            return ActionResult("Kisko message bhejna hai?", "Kisko message bhejna hai batao.", ActionStatus.FAILED)
+            return ActionResult("Who should I message?", "Tell me who to message.", ActionStatus.FAILED)
         }
         val number = if (input.any { it.isDigit() }) input.filter { it.isDigit() || it == '+' } else lookupContact(input)
         if (number.isNullOrBlank()) {
-            return ActionResult("Mujhe $input ka number nahi mila.", "Contact '$input' nahi mila.", ActionStatus.FAILED)
+            return ActionResult("I couldn't find a number for $input.", "Contact '$input' was not found.", ActionStatus.FAILED)
         }
-        val msg = body.ifBlank { "Namaste" }
+        val msg = body.ifBlank { "Hello" }
         val label = if (input == number) number else "$input ($number)"
         val pending = PendingAction(
-            title = "Message confirm karo",
-            summary = "$label ko message bhejun?",
-            details = "Message: \"$msg\"\n\nTune sirf SMS app draft kholega. Bhejna aap confirm karoge.",
+            title = "Confirm message",
+            summary = "Send a message to $label?",
+            details = "Message: \"$msg\"\n\nTune will only open the SMS draft. You confirm before sending.",
             type = "message",
             payload = mapOf("number" to number, "label" to label, "body" to msg)
         )
         return ActionResult(
-            spoken = "$label ko message bhejun? Confirm karo.",
-            display = "Message draft ready. Confirm before send.",
+            spoken = "Send message to $label? Please confirm.",
+            display = "Message draft ready. Confirm before sending.",
             status = ActionStatus.NEEDS_CONFIRM,
             pending = pending
         )
@@ -45,9 +45,9 @@ class MessageAction(private val context: Context) {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
-            ActionResult("Message app khol diya. Send aap khud confirm karo.", "SMS draft khol diya.", ActionStatus.SUCCESS)
+            ActionResult("Message app opened. Please confirm send yourself.", "SMS draft opened.", ActionStatus.SUCCESS)
         } catch (e: Exception) {
-            ActionResult("Message app nahi khul paya.", e.message ?: "Failed", ActionStatus.FAILED)
+            ActionResult("Could not open the message app.", e.message ?: "Failed", ActionStatus.FAILED)
         }
     }
 

@@ -15,23 +15,23 @@ class CallAction(private val context: Context) {
     fun prepare(nameOrNumber: String): ActionResult {
         val input = nameOrNumber.trim()
         if (input.isBlank()) {
-            return ActionResult("Kisko call karoon?", "Kisko call karna hai naam ya number batao.", ActionStatus.FAILED)
+            return ActionResult("Who should I call?", "Tell me the name or number to call.", ActionStatus.FAILED)
         }
         val number = if (input.any { it.isDigit() }) input.filter { it.isDigit() || it == '+' } else lookupContact(input)
         if (number.isNullOrBlank()) {
-            return ActionResult("Mujhe $input ka number nahi mila.", "Contact '$input' nahi mila. Naam clear bolo ya number bolo.", ActionStatus.FAILED)
+            return ActionResult("I couldn't find a number for $input.", "Contact '$input' was not found. Say the name clearly or give the number.", ActionStatus.FAILED)
         }
         val label = if (input == number) number else "$input ($number)"
         val pending = PendingAction(
-            title = "Call confirm karo",
-            summary = "$label ko call karun?",
-            details = "Tune dialer kholega. Call tabhi lagegi jab aap confirm karoge.",
+            title = "Confirm call",
+            summary = "Call $label?",
+            details = "Tune will open the dialer/call screen. The call happens only after you confirm.",
             type = "call",
             payload = mapOf("number" to number, "label" to label)
         )
         return ActionResult(
-            spoken = "$label ko call karun? Confirm karo.",
-            display = "Call confirmation chahiye.",
+            spoken = "Call $label? Please confirm.",
+            display = "Call confirmation needed.",
             status = ActionStatus.NEEDS_CONFIRM,
             pending = pending
         )
@@ -44,10 +44,10 @@ class CallAction(private val context: Context) {
             val intent = if (hasPermission) Intent(Intent.ACTION_CALL, uri) else Intent(Intent.ACTION_DIAL, uri)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
-            val msg = if (hasPermission) "Call laga raha hoon." else "Dialer khol diya. Call button aap dabao."
+            val msg = if (hasPermission) "Placing the call." else "Dialer opened. Tap call to place it."
             ActionResult(msg, msg, ActionStatus.SUCCESS)
         } catch (e: Exception) {
-            ActionResult("Call nahi ho paya.", e.message ?: "Failed", ActionStatus.FAILED)
+            ActionResult("Could not place the call.", e.message ?: "Failed", ActionStatus.FAILED)
         }
     }
 

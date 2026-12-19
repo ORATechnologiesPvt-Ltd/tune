@@ -28,9 +28,7 @@ class MainActivity : ComponentActivity() {
         handleWakeIntent(intent)
         val prefs = AppPrefs(this)
         setContent {
-            val settings by vm.settings.collectAsStateWithLifecycle()
-            val dark = settings.darkMode
-            TuneTheme(darkTheme = dark) {
+            TuneTheme {
                 var onboardingDone by remember { mutableStateOf(prefs.isOnboardingDone()) }
                 TuneRoot(
                     vm = vm,
@@ -41,9 +39,7 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
-            LaunchedEffect(Unit) {
-                vm.refreshPermissions()
-            }
+            LaunchedEffect(Unit) { vm.refreshPermissions() }
         }
     }
 

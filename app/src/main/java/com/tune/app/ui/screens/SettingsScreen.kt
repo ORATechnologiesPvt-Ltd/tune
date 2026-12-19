@@ -38,26 +38,27 @@ fun SettingsScreen(vm: TuneViewModel, onBack: () -> Unit, onProviders: () -> Uni
     Scaffold(topBar = { TopAppBar(title = { Text("Settings") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } }) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).padding(20.dp).verticalScroll(rememberScrollState())) {
             Section("AI & Brain")
-            NavCard("AI Providers (BYOK)", "Free keys add karo, failover priority set karo") { onProviders() }
-            NavCard("API Key Guide", "Har provider ki key kaise banaye — step by step") { onGuide() }
+            NavCard("AI Providers", "Add your free API key. Tune runs on your key.") { onProviders() }
+            NavCard("API Key Guide", "Step-by-step help for each provider.") { onGuide() }
 
             Section("Voice & behaviour")
-            ToggleCard("Dark mode", "Muse calm dark theme", s.darkMode) { vm.updateSettings(s.copy(darkMode = it)) }
-            ToggleCard("Floating pad", "Minimise par floating orb dikhana", s.floatingPadEnabled) { vm.updateSettings(s.copy(floatingPadEnabled = it)) }
-            ToggleCard("Auto-listen after wake", "Wake/screen-on ke baad mic auto start", s.autoListenAfterWake) { vm.updateSettings(s.copy(autoListenAfterWake = it)) }
-            ToggleCard("Wake word (best effort)", "Wake phrase support (device dependent)", s.wakeWordEnabled) { vm.updateSettings(s.copy(wakeWordEnabled = it)) }
-            ToggleCard("Screen-off wake (best effort)", "Screen off se wake flow (device dependent)", s.screenOffWakeEnabled) { vm.updateSettings(s.copy(screenOffWakeEnabled = it)) }
+            
+            ToggleCard("Floating pad", "Show the floating pad when Tune is minimised.", s.floatingPadEnabled) { vm.updateSettings(s.copy(floatingPadEnabled = it)) }
+            ToggleCard("Auto-listen after wake", "Start listening after wake.", s.autoListenAfterWake) { vm.updateSettings(s.copy(autoListenAfterWake = it)) }
+            
+            
 
             Section("Safety confirmations")
-            ToggleCard("Confirm calls", "Call lagane se pehle confirm", s.confirmCalls) { vm.updateSettings(s.copy(confirmCalls = it)) }
-            ToggleCard("Confirm messages", "Message bhejne se pehle confirm", s.confirmMessages) { vm.updateSettings(s.copy(confirmMessages = it)) }
-            ToggleCard("Confirm payments", "UPI open karne se pehle confirm", s.confirmPayments) { vm.updateSettings(s.copy(confirmPayments = it)) }
+            ToggleCard("Confirm calls", "Ask before placing a call.", s.confirmCalls) { vm.updateSettings(s.copy(confirmCalls = it)) }
+            ToggleCard("Confirm messages", "Ask before sending a message.", s.confirmMessages) { vm.updateSettings(s.copy(confirmMessages = it)) }
+            ToggleCard("Confirm payments", "Ask before opening a payment step.", s.confirmPayments) { vm.updateSettings(s.copy(confirmPayments = it)) }
 
             Section("App")
-            NavCard("Permissions", "Mic, overlay, battery, contacts") { onPermissions() }
-            NavCard("Action log", "Tune ne kya kiya — sab dikhega") { onLog() }
+            NavCard("Accessibility (required for agent)", "Turn on Tune Controls in system Accessibility settings.") { onPermissions() }
+            NavCard("Permissions", "Microphone, overlay, notifications, contacts.") { onPermissions() }
+            NavCard("Action log", "See everything Tune did.") { onLog() }
             Spacer(Modifier.height(8.dp))
-            Text("Tune v1.0.0 • Local-first • No keys hardcoded", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Tune v1.0.0 • Local-first • Your keys stay on your phone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(20.dp))
         }
     }

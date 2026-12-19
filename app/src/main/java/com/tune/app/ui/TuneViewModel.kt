@@ -46,6 +46,12 @@ class TuneViewModel(app: Application) : AndroidViewModel(app) {
     private val actionLog = ActionLog(prefs)
     private val parser = CommandParser()
     private val router = FailoverRouter(secure)
+    private val agentLoop = com.tune.app.agent.AgentLoop(ctx, router)
+
+    private val _agentSteps = MutableStateFlow<List<com.tune.app.agent.AgentStepLog>>(emptyList())
+    val agentSteps: kotlinx.coroutines.flow.StateFlow<List<com.tune.app.agent.AgentStepLog>> = _agentSteps.asStateFlow()
+    private val _agentRunning = MutableStateFlow(false)
+    val agentRunning: kotlinx.coroutines.flow.StateFlow<Boolean> = _agentRunning.asStateFlow()
 
     private val appLaunch = AppLaunchAction(ctx)
     private val search = SearchAction(ctx)
@@ -79,7 +85,7 @@ class TuneViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _messages = MutableStateFlow(
         listOf(
-            ChatMessage(role = "assistant", text = "Namaste! Main Tune hoon. Hindi, Hinglish ya English me bolo — main madad karunga.")
+            ChatMessage(role = "assistant", text = "Hi, I'm Tune. Tap Start and say what you need.")
         )
     )
     val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
@@ -144,23 +150,41 @@ class TuneViewModel(app: Application) : AndroidViewModel(app) {
         val micGranted = androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!micGranted) {
             _orbState.value = OrbState.ERROR
-            addAssistant("Microphone permission chahiye. Settings/Permissions screen se allow karo.", ActionStatus.FAILED)
-            speak("Microphone permission chahiye.")
+            addAssistant("Microphone permission is needed. Open Settings > Permissions to allow it.", ActionStatus.FAILED)
+            speak("Microphone permission is needed.")
             return
         }
-        _statusLine.value = "Sun raha hoon…"
+        _statusLine.value = "Listening..."
         _orbState.value = OrbState.LISTENING
-        val lang = when (_settings.value.language) {
-            "en" -> "en-IN"
-            "hi" -> "hi-IN"
-            else -> "hi-IN"
-        }
+        val lang = "en-IN" // STT language hint; recognizer can still catch Hindi/Hinglish
         speech.start(lang)
     }
 
     fun onExternalWake() {
         _statusLine.value = "Awake"
         if (_settings.value.autoListenAfterWake) onMicPressed()
+    }
+
+    fun stopSession() {
+        val wasRunning = _agentRunning.value || _isListening.value || _orbState.value == OrbState.WORKING || _orbState.value == OrbState.LISTENING
+        agentLoop.stop()
+        speech.stop()
+        _isListening.value = false
+        _agentRunning.value = false
+        _orbState.value = OrbState.IDLE
+        _statusLine.value = "Idle"
+        if (wasRunning) speak("Stopped.")
+    }
+
+    fun addWidgetRequest(context: android.content.Context) {
+        runCatching {
+            val i = android.content.Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_PICK)
+            i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(i)
+        }.onFailure {
+            addAssistant("Long-press your home screen, tap Widgets, then add Tune.", ActionStatus.INFO)
+            _logs.value = actionLog.all()
+        }
     }
 
     fun submitText(text: String) {
@@ -172,41 +196,110 @@ class TuneViewModel(app: Application) : AndroidViewModel(app) {
     private fun handleUserText(text: String, fromVoice: Boolean) {
         addUser(text)
         _orbState.value = OrbState.THINKING
-        _statusLine.value = "Soch raha hoon…"
+        _statusLine.value = "Thinking..."
         viewModelScope.launch {
-            val result = executeCommand(text)
-            if (result.pending != null && SafetyGate.needsConfirmation(result.pending.type, _settings.value)) {
-                _pendingAction.value = result.pending
-                _orbState.value = OrbState.IDLE
-                _statusLine.value = "Confirmation chahiye"
-                addAssistant(result.display, ActionStatus.NEEDS_CONFIRM)
+            val parsed = parser.parse(text)
+            val local = isLocalIntent(parsed.intent)
+            if (local) {
+                val result = executeParsed(parsed, text)
+                if (result.pending != null && SafetyGate.needsConfirmation(result.pending.type, _settings.value)) {
+                    _pendingAction.value = result.pending
+                    _orbState.value = OrbState.IDLE
+                    _statusLine.value = "Needs confirmation"
+                    addAssistant(result.display, ActionStatus.NEEDS_CONFIRM)
+                    speak(result.spoken)
+                    actionLog.log(text, result.pending.type, "Needs confirmation", ActionStatus.NEEDS_CONFIRM)
+                    _logs.value = actionLog.all()
+                    return@launch
+                }
+                _orbState.value = when (result.status) {
+                    ActionStatus.SUCCESS, ActionStatus.INFO -> OrbState.DONE
+                    ActionStatus.FAILED -> OrbState.ERROR
+                    else -> OrbState.IDLE
+                }
+                _statusLine.value = when (result.status) { ActionStatus.SUCCESS -> "Done"; ActionStatus.FAILED -> "Error"; else -> "Idle" }
+                addAssistant(result.display, result.status)
                 speak(result.spoken)
-                actionLog.log(text, result.pending.type, "Needs confirmation", ActionStatus.NEEDS_CONFIRM)
+                actionLog.log(text, detectActionName(text), result.display, result.status)
                 _logs.value = actionLog.all()
                 return@launch
             }
-            if (result.pending != null && !SafetyGate.needsConfirmation(result.pending.type, _settings.value)) {
-                // no confirmation needed but action prepared (e.g. direct)
+
+            // Screen-agent path (Joyride-style) for open-ended commands.
+            if (!com.tune.app.agent.TuneAccessibilityService.isEnabled()) {
+                val msg = "Turn on Accessibility for Tune Controls first. Open Settings > Accessibility, find Tune Controls, and turn it on."
+                _orbState.value = OrbState.ERROR
+                _statusLine.value = "Accessibility needed"
+                addAssistant(msg, ActionStatus.FAILED)
+                speak("Accessibility permission is needed.")
+                actionLog.log(text, "agent", msg, ActionStatus.FAILED)
+                _logs.value = actionLog.all()
+                return@launch
             }
-            _orbState.value = when (result.status) {
-                ActionStatus.SUCCESS, ActionStatus.INFO -> OrbState.DONE
-                ActionStatus.FAILED -> OrbState.ERROR
-                else -> OrbState.IDLE
+            val hasProvider = _providers.value.any { it.enabled && it.apiKey.isNotBlank() }
+            if (!hasProvider) {
+                val msg = "Add a free API key in AI Providers first. Tune needs it to understand the screen."
+                _orbState.value = OrbState.ERROR
+                _statusLine.value = "API key needed"
+                addAssistant(msg, ActionStatus.FAILED)
+                speak("Add a free API key first.")
+                actionLog.log(text, "agent", msg, ActionStatus.FAILED)
+                _logs.value = actionLog.all()
+                return@launch
             }
-            _statusLine.value = when (result.status) {
-                ActionStatus.SUCCESS -> "Done"
-                ActionStatus.FAILED -> "Error"
-                else -> "Idle"
+
+            _agentSteps.value = emptyList()
+            _agentRunning.value = true
+            _orbState.value = OrbState.WORKING
+            _statusLine.value = "Working..."
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                agentLoop.run(
+                    command = text,
+                    onStep = { step ->
+                    _agentSteps.value = (_agentSteps.value + step).takeLast(60)
+                    actionLog.log(text, step.action, step.detail, if (step.ok) ActionStatus.INFO else ActionStatus.FAILED)
+                    _logs.value = actionLog.all()
+                },
+                onAsk = { msg ->
+                    _agentRunning.value = false
+                    _orbState.value = OrbState.IDLE
+                    _statusLine.value = "Needs your input"
+                    addAssistant(msg, ActionStatus.NEEDS_CONFIRM)
+                    speak(msg)
+                },
+                onDone = { msg ->
+                    _agentRunning.value = false
+                    _orbState.value = OrbState.DONE
+                    _statusLine.value = "Done"
+                    addAssistant(msg, ActionStatus.SUCCESS)
+                    speak(msg)
+                    actionLog.log(text, "agent_done", msg, ActionStatus.SUCCESS)
+                    _logs.value = actionLog.all()
+                },
+                onFail = { msg ->
+                    _agentRunning.value = false
+                    _orbState.value = OrbState.ERROR
+                    _statusLine.value = "Error"
+                    addAssistant(msg, ActionStatus.FAILED)
+                    speak(msg)
+                    actionLog.log(text, "agent_fail", msg, ActionStatus.FAILED)
+                    _logs.value = actionLog.all()
+                }
+            )
             }
-            addAssistant(result.display, result.status)
-            speak(result.spoken)
-            actionLog.log(text, detectActionName(text), result.display, result.status)
-            _logs.value = actionLog.all()
         }
     }
 
+    private fun isLocalIntent(intent: String): Boolean = intent in setOf(
+        "call","message","payment","alarm","wifi","bluetooth","flashlight","battery","time","screenshot","open_whatsapp","open_app","youtube","search"
+    )
+
     private suspend fun executeCommand(text: String): ActionResult {
         val parsed = parser.parse(text)
+        return executeParsed(parsed, text)
+    }
+
+    private suspend fun executeParsed(parsed: com.tune.app.brain.ParsedCommand, text: String): ActionResult {
         return when (parsed.intent) {
             "open_whatsapp" -> {
                 val name = parsed.slots["name"].orEmpty()
@@ -249,23 +342,19 @@ class TuneViewModel(app: Application) : AndroidViewModel(app) {
         val hasProvider = _providers.value.any { it.enabled && (it.apiKey.isNotBlank() || it.id == "ollama_local") }
         if (!hasProvider) {
             return ActionResult(
-                "Maine ye command clearly samjhi nahi. Example: WhatsApp kholo, Maa ko call karo, 6 baje alarm lagao.",
-                "Samajh nahi aaya. Aap command chips try karo, ya Settings me AI provider key add karo for smarter understanding.",
+                "I didn't understand that. Try: Open WhatsApp, Call Mom, Set alarm for 6 AM.",
+                "I didn't understand that. Add a free API key in AI Providers for smarter understanding.",
                 ActionStatus.FAILED
             )
         }
-        _statusLine.value = "AI soch raha hai…"
-        val system = "You are Tune, an Android voice assistant. Reply in short Hinglish. " +
-            "If user asks to do a phone action, tell them the exact supported command. " +
-            "Supported: open app, call, WhatsApp, YouTube play/search, alarm, wifi/bluetooth/flashlight, battery, time, google search, message draft, UPI payment intent. " +
+        _statusLine.value = "Thinking..."
+        val system = "You are Tune, an Android voice assistant. Reply in short, clear English. " +
+            "If the user asks to do a phone action, tell them the exact supported command. " +
+            "Supported: open app, call, WhatsApp, YouTube play/search, alarm, wifi/bluetooth/flashlight, battery, time, Google search, message draft, UPI payment intent. " +
             "Never claim you can do unsafe things like entering UPI PIN/OTP/password or controlling banking screens."
         val r = router.reply(text, system)
         return if (r.error != null) {
-            ActionResult(
-                "AI provider error aaya.",
-                "AI error: ${r.error}",
-                ActionStatus.FAILED
-            )
+            ActionResult("The AI provider returned an error.", "AI error: ${r.error}", ActionStatus.FAILED)
         } else {
             val prefix = if (r.failoverFrom != null) "(Auto-switched: ${r.failoverFrom})\n" else ""
             ActionResult(r.text, prefix + r.text, ActionStatus.INFO)
@@ -276,7 +365,7 @@ class TuneViewModel(app: Application) : AndroidViewModel(app) {
         val p = _pendingAction.value ?: return
         _pendingAction.value = null
         _orbState.value = OrbState.WORKING
-        _statusLine.value = "Kaam kar raha hoon…"
+        _statusLine.value = "Working..."
         viewModelScope.launch {
             val result = when (p.type) {
                 "call" -> callAction.execute(p.payload["number"].orEmpty())
@@ -296,7 +385,7 @@ class TuneViewModel(app: Application) : AndroidViewModel(app) {
     fun cancelPending() {
         val p = _pendingAction.value ?: return
         _pendingAction.value = null
-        val msg = "Theek hai, cancel kar diya."
+val msg = "Okay, cancelled."
         addAssistant(msg, ActionStatus.CANCELLED)
         speak(msg)
         actionLog.log(p.summary, p.type, "Cancelled by user", ActionStatus.CANCELLED)

@@ -13,30 +13,26 @@ class AppPrefs(context: Context) {
     fun setOnboardingDone(done: Boolean) = prefs.edit().putBoolean("onboarding_done", done).apply()
 
     fun getSettings(): AppSettings = AppSettings(
-        language = prefs.getString("language", "hinglish") ?: "hinglish",
-        darkMode = prefs.getBoolean("dark_mode", false),
+        language = prefs.getString("language", "en") ?: "en",
         ttsSpeed = prefs.getFloat("tts_speed", 1.0f),
         floatingPadEnabled = prefs.getBoolean("floating_pad", true),
-        wakeWordEnabled = prefs.getBoolean("wake_word", false),
-        screenOffWakeEnabled = prefs.getBoolean("screen_off_wake", false),
         autoListenAfterWake = prefs.getBoolean("auto_listen_after_wake", true),
         confirmCalls = prefs.getBoolean("confirm_calls", true),
         confirmMessages = prefs.getBoolean("confirm_messages", true),
         confirmPayments = prefs.getBoolean("confirm_payments", true),
+        avatarId = prefs.getString("avatar_id", "cat") ?: "cat",
     )
 
     fun saveSettings(s: AppSettings) {
         prefs.edit()
             .putString("language", s.language)
-            .putBoolean("dark_mode", s.darkMode)
             .putFloat("tts_speed", s.ttsSpeed)
             .putBoolean("floating_pad", s.floatingPadEnabled)
-            .putBoolean("wake_word", s.wakeWordEnabled)
-            .putBoolean("screen_off_wake", s.screenOffWakeEnabled)
             .putBoolean("auto_listen_after_wake", s.autoListenAfterWake)
             .putBoolean("confirm_calls", s.confirmCalls)
             .putBoolean("confirm_messages", s.confirmMessages)
             .putBoolean("confirm_payments", s.confirmPayments)
+            .putString("avatar_id", s.avatarId)
             .apply()
     }
 
