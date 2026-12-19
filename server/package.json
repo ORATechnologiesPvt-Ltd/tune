@@ -1,0 +1,10 @@
+{
+  "name": "tune-local-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tune local server (localhost/local Wi-Fi only)",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

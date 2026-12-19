@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Tune</string>
+    <string name="tagline">Bolo, main sun raha hoon…</string>
+    <string name="mic_permission_rationale">Tune ko aapki awaaz sunne ke liye microphone permission chahiye. Audio sirf command samajhne ke liye use hota hai.</string>
+    <string name="overlay_permission_rationale">Floating pad dikhane ke liye "Display over other apps" permission chahiye. Aap ise Settings me kabhi bhi band kar sakte hain.</string>
+    <string name="notif_permission_rationale">Tune ko listening/working status dikhane ke liye notification permission chahiye.</string>
+    <string name="battery_rationale">Always-on voice ke liye battery optimisation ignore karna zaroori ho sakta hai. Agar aap nahi chahte, skip kar sakte hain.</string>
+    <string name="accessibility_disclosure">Tune AccessibilityService ka use sirf tab karega jab aap automation enable karenge. Ye banking/payment/password screens me click nahi karega. Aap ise kabhi bhi off kar sakte hain.</string>
+    <string name="listening">Sun raha hoon…</string>
+    <string name="thinking">Soch raha hoon…</string>
+    <string name="working">Kaam kar raha hoon…</string>
+    <string name="idle">Idle</string>
+    <string name="confirm_action">Confirm action</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Confirm</string>
+    <string name="api_key_warning">Apni API key kisi ko mat bhejo, screenshot me key mat dikhao, aur key ko GitHub / chat me paste mat karo. Key sirf tumhare phone me rahegi.</string>
+</resources>

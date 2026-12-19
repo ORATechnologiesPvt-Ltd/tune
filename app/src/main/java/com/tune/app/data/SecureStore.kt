@@ -1,0 +1,75 @@
+package com.tune.app.data
+
+import android.content.Context
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
+import org.json.JSONArray
+import org.json.JSONObject
+
+class SecureStore(context: Context) {
+    private val masterKey = MasterKey.Builder(context)
+        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+        .build()
+
+    private val prefs = EncryptedSharedPreferences.create(
+        context,
+        "tune_secure_prefs",
+        masterKey,
+        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+    )
+
+    fun getProviders(): List<ProviderConfig> {
+        val raw = prefs.getString("providers", null) ?: return ProviderCatalog.defaults()
+        return try {
+            val arr = JSONArray(raw)
+            val defaults = ProviderCatalog.defaults().associateBy { it.id }
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val id = o.optString("id")
+                val def = defaults[id]
+                ProviderConfig(
+                    id = id,
+                    name = o.optString("name", def?.name ?: id),
+                    baseUrl = o.optString("baseUrl", def?.baseUrl ?: ""),
+                    model = o.optString("model", def?.model ?: ""),
+                    enabled = o.optBoolean("enabled", false),
+                    apiKey = o.optString("apiKey", ""),
+                    freeLimit = o.optString("freeLimit", def?.freeLimit ?: ""),
+                    keyUrl = o.optString("keyUrl", def?.keyUrl ?: ""),
+                    guideSteps = def?.guideSteps ?: emptyList(),
+                    note = o.optString("note", def?.note ?: "")
+                )
+            }.let { saved ->
+                val savedIds = saved.map { it.id }.toSet()
+                val missing = ProviderCatalog.defaults().filter { it.id !in savedIds }
+                saved + missing
+            }
+        } catch (_: Exception) {
+            ProviderCatalog.defaults()
+        }
+    }
+
+    fun saveProviders(list: List<ProviderConfig>) {
+        val arr = JSONArray()
+        list.forEach { p ->
+            arr.put(JSONObject().apply {
+                put("id", p.id)
+                put("name", p.name)
+                put("baseUrl", p.baseUrl)
+                put("model", p.model)
+                put("enabled", p.enabled)
+                put("apiKey", p.apiKey)
+                put("freeLimit", p.freeLimit)
+                put("keyUrl", p.keyUrl)
+                put("note", p.note)
+            })
+        }
+        prefs.edit().putString("providers", arr.toString()).apply()
+    }
+
+    fun updateProvider(updated: ProviderConfig) {
+        val list = getProviders().map { if (it.id == updated.id) updated else it }
+        saveProviders(list)
+    }
+}

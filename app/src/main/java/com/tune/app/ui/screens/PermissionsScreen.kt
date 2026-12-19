@@ -1,0 +1,111 @@
+package com.tune.app.ui.screens
+
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PermissionsScreen(onBack: () -> Unit, onOpenHome: () -> Unit) {
+    val context = LocalContext.current
+    val mic = remember { mutableStateOf(has(context, Manifest.permission.RECORD_AUDIO)) }
+    val notif = remember { mutableStateOf(if (Build.VERSION.SDK_INT >= 33) has(context, Manifest.permission.POST_NOTIFICATIONS) else true) }
+    val contacts = remember { mutableStateOf(has(context, Manifest.permission.READ_CONTACTS)) }
+    val phone = remember { mutableStateOf(has(context, Manifest.permission.CALL_PHONE)) }
+
+    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { mic.value = it }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { notif.value = it }
+    val contactLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { contacts.value = it }
+    val phoneLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { phone.value = it }
+
+    Scaffold(topBar = {
+        TopAppBar(title = { Text("Permissions") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) } })
+    }) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).padding(20.dp).verticalScroll(rememberScrollState())) {
+            Text("Tune ko sahi kaam karne ke liye kuch permissions chahiye. Har permission ka reason niche likha hai.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(16.dp))
+
+            PermCard("Microphone (zaroori)", "Aapki awaaz sunne ke liye. Audio sirf command samajhne ke liye use hota hai.", if (mic.value) "Allowed" else "Allow") {
+                micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                PermCard("Notifications", "Listening/working status dikhane ke liye.", if (notif.value) "Allowed" else "Allow") {
+                    notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            PermCard("Contacts (optional)", "Naam se call/message karne ke liye (jaise 'Maa ko call karo').", if (contacts.value) "Allowed" else "Allow") {
+                contactLauncher.launch(Manifest.permission.READ_CONTACTS)
+            }
+            PermCard("Phone (optional)", "Direct call action ke liye. Nahi diya to dialer khulega.", if (phone.value) "Allowed" else "Allow") {
+                phoneLauncher.launch(Manifest.permission.CALL_PHONE)
+            }
+            PermCard("Display over other apps (optional)", "Floating pad ke liye jab app minimise ho.", "Open settings") {
+                context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            PermCard("Battery optimisation (optional)", "Always-on wake/screen-off flow better chalega. Aap skip bhi kar sakte ho.", "Open settings") {
+                try {
+                    context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: Exception) {
+                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Button(onClick = onOpenHome, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Continue") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Back") }
+        }
+    }
+}
+
+@Composable
+private fun PermCard(title: String, body: String, button: String, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(vertical = 6.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(4.dp))
+            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(10.dp))
+            Row { OutlinedButton(onClick = onClick) { Text(button) } }
+        }
+    }
+}
+
+private fun has(context: Context, perm: String): Boolean =
+    ContextCompat.checkSelfPermission(context, perm) == android.content.pm.PackageManager.PERMISSION_GRANTED

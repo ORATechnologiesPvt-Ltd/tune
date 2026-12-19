@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="teal">#0F766E</color>
+    <color name="teal_dark">#0A4F4A</color>
+    <color name="teal_soft">#E6F3F1</color>
+    <color name="bg">#F7F5F2</color>
+    <color name="bg_dark">#121413</color>
+    <color name="ic_launcher_background">#0F766E</color>
+</resources>
